@@ -4,6 +4,66 @@
 
 LawConnect 2.0 is a full-stack legal services platform for clients, advocates, and administrators. It allows users to register and authenticate, maintain role-specific profiles, browse advocates, submit legal representation requests, convert accepted requests into legal cases, track case progress, attach documents to case updates, and communicate through realtime one-to-one chat. The backend is a Java 21 Spring Boot 3.5 API with Spring Security, JWT access tokens, refresh-token rotation, PostgreSQL persistence through Spring Data JPA, Flyway migrations, Cloudinary-backed file uploads, email-driven password reset, and STOMP WebSocket messaging. The frontend is a Next.js 16 / React 19 application using Redux Toolkit, RTK Query, Tailwind CSS, local token persistence, protected API calls through a `/api` rewrite, and STOMP clients for realtime chat. The browser talks to protected REST endpoints for normal application state, sends JWTs through the `Authorization` header, connects to `/ws` for WebSocket messaging, stores case and message state in PostgreSQL, and uses Cloudinary URLs or profile image payloads to display uploaded media.
 
+**Spec-driven development**
+
+All non-trivial features, enhancements, refactors, or architectural changes must follow a spec-driven development workflow.
+
+Before writing implementation code:
+
+1. Read the relevant project documentation and existing code of target area to understand the current architecture.
+2. Create a specification document describing the proposed change.
+3. Never overwrite an existing specification. If a specification already exists, create a new one using the format:
+   - `spec_<feature-name>.md`
+   - Examples:
+     - `spec_chat_archiving.md`
+     - `spec_password_reset_v2.md`
+     - `spec_case_notifications.md`
+4. The specification should be reviewed against the existing architecture before implementation begins.
+5. Only begin implementation after the specification is complete.
+
+Each specification should include, where applicable:
+
+- Feature
+- Goals
+- Functional Requirements
+- Data Model Changes
+- API Contracts
+- UI/UX Changes
+- Implementation Plan
+- Acceptance criteria
+
+### Specification Required
+
+A specification is required for:
+
+- New features
+- Feature enhancements
+- Architectural changes
+- Database changes
+- API changes
+- Authentication or authorization changes
+- UI workflows
+- Performance optimizations
+- Refactors affecting multiple modules
+
+A specification is NOT required for:
+
+- Typo fixes
+- Formatting changes
+- Small bug fixes
+- Comments
+- Dependency version bumps
+- Simple one-file fixes with no behavioral change
+
+### Recommended Workflow
+
+1. Inspect the current relevant component and nearby patterns.
+2. Search for existing specifications related to the feature.
+3. Create a new specification document (`spec_<feature>.md`) if none exists for the proposed work.
+4. Keep the smallest possible component boundary that matches the existing structure.
+5. Produce an implementation plan for human approval.
+6. Implement the feature incrementally.
+
 ## 2. Project Structure
 
 The actual repository has two main applications: `server` for the Spring Boot backend and `client` for the Next.js frontend.
