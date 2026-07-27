@@ -9,7 +9,7 @@ Docker does not replace the normal local workflow. You can still run the backend
 - `server`: Spring Boot backend on `http://localhost:8080`
 - `client`: Next.js frontend on `http://localhost:3000`
 
-Docker does not start a database container. The backend connects to the same Neon PostgreSQL database you configure through environment variables.
+Docker does not start a database container. The backend connects to the external PostgreSQL database you configure through environment variables.
 
 ## First-time setup
 
@@ -19,7 +19,7 @@ Copy the documented Docker environment file:
 Copy-Item .env.docker.example .env.docker
 ```
 
-Then fill in `.env.docker` with your real Neon, JWT, Cloudinary, and mail values.
+Then fill in `.env.docker` with your real external PostgreSQL, JWT, Cloudinary, and mail values.
 
 The `.env.docker` file is ignored by Git and should not be committed.
 

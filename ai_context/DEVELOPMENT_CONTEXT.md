@@ -360,9 +360,7 @@ LawConnect2.0/
         |   |   |-- application.yaml                        <- Main Spring configuration and env variable bindings.
         |   |   `-- db/
         |   |       `-- migration/
-        |   |           |-- V1__baseline.sql                    <- Flyway baseline migration marker.
-        |   |           |-- V2__uuid_migration.sql              <- Flyway UUID/schema migration.
-        |   |           `-- V3__add_chat_inbox_indexes.sql   <- Flyway indexes for chat inbox performance.
+        |   |           `-- V1__initial_schema.sql           <- Flyway initial PostgreSQL schema with tables, constraints, and indexes.
         `-- test/
             `-- java/
                 `-- com/
@@ -782,14 +780,14 @@ Controller @PreAuthorize and endpoint logic run
 - `ChatMessage` belongs to sender and receiver users and stores `conversationId`.
 - `RefreshToken`, `PasswordResetToken`, and `BlacklistedToken` support auth lifecycle state.
 
-**Migrations:** Flyway is enabled with `baseline-on-migrate: true`, `baseline-version: 0`, and migrations in `classpath:db/migration`. Existing scripts include `V1__baseline.sql`, `V2__uuid_migration.sql`, and `V3__add_chat_inbox_indexes.sql`. JPA uses `ddl-auto: validate`, so entity/schema mismatch should fail startup rather than silently changing the schema.
+**Migrations:** Flyway is enabled with `baseline-on-migrate: true`, `baseline-version: 0`, and migrations in `classpath:db/migration`. The current fresh-database migration is `V1__initial_schema.sql`, which creates the PostgreSQL schema, constraints, and chat/profile indexes directly. JPA uses `ddl-auto: validate`, so entity/schema mismatch should fail startup rather than silently changing the schema.
 
 **Technical decisions and why:**
 
 - Repositories separate persistence from business logic and keep services focused on workflows and authorization checks.
 - DTOs avoid exposing entities directly for write operations and reduce API coupling to database shape.
 - Relational modeling fits this domain because users, cases, requests, documents, and messages have strong relationships and ownership rules.
-- Indexing is important for inbox lookups, unread counts, case lists, and dashboard stats. `V3__add_chat_inbox_indexes.sql` adds chat/profile indexes specifically for `/chat/inbox`.
+- Indexing is important for inbox lookups, unread counts, case lists, and dashboard stats. `V1__initial_schema.sql` creates chat/profile indexes specifically for `/chat/inbox`.
 
 **Known limitations / improvements:** Some controllers still return entities directly, which can create API coupling and accidental data exposure. Consider response DTOs for cases, requests, updates, and profiles.
 
@@ -843,7 +841,7 @@ SimpMessagingTemplate sends only to user queues
 
 ### N. Docker Configuration
 
-**Purpose:** Run the full stack in containers while preserving env-driven configuration and the existing external PostgreSQL/Neon-style database connection.
+**Purpose:** Run the full stack in containers while preserving env-driven configuration and the external PostgreSQL database connection.
 
 **Key files:**
 
