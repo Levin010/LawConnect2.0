@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" role="img" aria-labelledby="title">
+  <title id="title">M-Pesa</title>
+  <rect width="240" height="80" rx="16" fill="#fff"/>
+  <circle cx="42" cy="40" r="27" fill="#2f9e44"/>
+  <path d="M25 53V27h8l9 13 9-13h8v26h-8V39l-9 12-9-12v14z" fill="#fff"/>
+  <text x="80" y="50" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#2f9e44">M-PESA</text>
+</svg>

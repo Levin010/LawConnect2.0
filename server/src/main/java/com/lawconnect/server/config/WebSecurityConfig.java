@@ -47,7 +47,7 @@ public class WebSecurityConfig {
                         .requestMatchers("/users/auth", "/users/register", "/users/logout", "/users/refresh",
                                 "/users/forgot-password", "/users/reset-password",
                                 "/profile/advocates", "/profile/advocates/**",
-                                "/ws", "/ws/**"
+                                "/ws", "/ws/**", "/payments/mpesa/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

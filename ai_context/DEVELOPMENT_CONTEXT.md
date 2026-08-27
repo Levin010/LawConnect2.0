@@ -863,6 +863,30 @@ SimpMessagingTemplate sends only to user queues
 
 **Security considerations:** Do not bake `.env.docker` into images. Keep production images minimal, disable noisy SQL logging, and ensure production CORS origins match deployed frontend domains.
 
+### O. M-Pesa Case Billing and Advocate Payouts
+
+**Purpose:** Let assigned advocates issue immutable case bills, let assigned clients initiate full-bill M-Pesa Express sandbox payments, allocate verified receipts 10% to LawConnect and 90% to advocate earnings, and let advocates request sandbox B2C withdrawals from an internal append-only ledger.
+
+**Key backend files/classes:**
+
+- `BillingController.java`, `MpesaCallbackController.java`, and `AdvocateWalletController.java`
+- `BillingService.java`, `MpesaPaymentService.java`, `AdvocateWalletService.java`, and `MpesaClient.java`
+- `MpesaTariffService.java`, `MpesaPhoneService.java`, and `BillingProperties.java`
+- Billing entities/repositories under `model` and `repository`
+- `V2__add_case_billing_and_mpesa.sql`
+
+**Key frontend files/components:**
+
+- `store/api/billingApi.ts`
+- Advocate case bill modals under `components/advocate/cases`
+- Client payment components under `components/client/billing`
+- Advocate balance/payout components under `components/advocate/billing`
+- `/client/cases/[id]/bills` and `/advocate/billing`
+
+**Current behavior:** Only an assigned advocate can bill an open case with an assigned client; existing pending bills remain payable after case closure. Bills require a whole-KES amount of at least KES 1,000. M-Pesa charge quotes come from backend-controlled tariff bands. STK acknowledgement leaves the attempt processing; only validated callback/reconciliation logic can mark a bill paid and create its single 10/90 allocation and earning credit. Withdrawals require a whole-KES amount of at least KES 100, reserve the receive amount plus B2C charge atomically, and release it once after definitive failure. Timeout payouts remain reserved for reconciliation to prevent double payment.
+
+**Security and environment boundary:** Daraja is disabled by default and this release refuses non-sandbox environment/base-URL configuration. Provider credentials stay backend-only. Callback routes use a high-entropy environment token, idempotent transactional processing, unique provider identifiers, masked logs, and no raw callback persistence. Local V2 migration/startup and frontend production build were verified on 2026-08-06. Full STK/B2C provider testing still requires configured Daraja sandbox credentials and the public Render callback deployment; it is not proof of live-money readiness.
+
 ## 4. System Flows
 
 ### Signup / Login Flow

@@ -13,6 +13,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import com.lawconnect.server.exception.DomainException;
+import org.springframework.http.HttpStatus;
 
 @Service
 public class LegalCaseServiceImpl implements LegalCaseService {
@@ -102,9 +104,15 @@ public class LegalCaseServiceImpl implements LegalCaseService {
     }
 
     @Override
-    public LegalCase getCaseById(String caseId) {
-        return legalCaseRepository.findById(caseId)
+    public LegalCase getCaseById(String caseId, String username) {
+        LegalCase legalCase = legalCaseRepository.findById(caseId)
                 .orElseThrow(() -> new RuntimeException("Case not found"));
+        boolean advocate = legalCase.getAdvocate().getUsername().equals(username);
+        boolean client = legalCase.getClient() != null && legalCase.getClient().getUsername().equals(username);
+        User requester = userRepository.findByUsername(username).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        boolean admin = requester.getRole().name().equals("ADMIN");
+        if (!advocate && !client && !admin) throw new DomainException("CASE_ACCESS_DENIED", "You do not have access to this case", HttpStatus.FORBIDDEN);
+        return legalCase;
     }
 
     @Override

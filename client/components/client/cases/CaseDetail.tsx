@@ -4,7 +4,7 @@ import { useGetCaseByIdQuery } from '@/store/api/clientApi';
 import DocumentRepository from '@/components/advocate/cases/DocumentRepository';
 import CaseUpdates from './CaseUpdates';
 import { useRouter } from 'next/navigation';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, ReceiptText } from 'lucide-react';
 import { buildFullName } from '@/lib/user';
 
 export default function CaseDetail({ caseId }: { caseId: string }) {
@@ -40,6 +40,7 @@ export default function CaseDetail({ caseId }: { caseId: string }) {
                 {legalCase.status}
               </span>
             </div>
+            <button onClick={() => router.push(`/client/cases/${caseId}/bills`)} className="flex shrink-0 items-center gap-2 rounded-xl border-2 border-[#8B0000] px-4 py-2 text-sm font-semibold text-[#8B0000] hover:bg-gray-50"><ReceiptText className="h-4 w-4" />Case Bills</button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

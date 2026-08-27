@@ -109,9 +109,9 @@ export default function AdvocateNavbar() {
             <span>Chats</span>
           </Link>
 
-          <Link href="/advocate/bills" className={desktopLinkClass} style={{ fontFamily: 'Georgia, serif' }}>
+          <Link href="/advocate/billing" className={desktopLinkClass} style={{ fontFamily: 'Georgia, serif' }}>
             <Receipt className="h-4 w-4 shrink-0" />
-            <span>Client Bills</span>
+            <span>Billing</span>
           </Link>
 
           {/* Account avatar dropdown */}
@@ -205,8 +205,8 @@ export default function AdvocateNavbar() {
           </div>
           <div className="flex items-center gap-2">
             <Receipt className="h-4 w-4 shrink-0 text-white" />
-            <Link href="/advocate/bills" className={mobileLinkClass} style={{ fontFamily: 'Georgia, serif' }} onClick={() => setMenuOpen(false)}>
-              Client Bills
+            <Link href="/advocate/billing" className={mobileLinkClass} style={{ fontFamily: 'Georgia, serif' }} onClick={() => setMenuOpen(false)}>
+              Billing
             </Link>
           </div>
           <div className="flex items-center gap-2">

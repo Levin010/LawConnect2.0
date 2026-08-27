@@ -2,26 +2,27 @@
 
 import { useState } from 'react';
 import EditCaseModal from './EditCaseModal';
-import { useGetCaseByIdQuery, useGetCaseUpdatesQuery, useCloseCaseMutation, useReopenCaseMutation } from '@/store/api/advocateApi';
+import { useGetCaseByIdQuery, useCloseCaseMutation, useReopenCaseMutation } from '@/store/api/advocateApi';
 import CaseUpdateModal from './CaseUpdateModal';
 import DocumentRepository from './DocumentRepository';
 import CaseUpdates from './CaseUpdates';
 import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/store';
 import { buildFullName } from '@/lib/user';
+import BillClientModal from './BillClientModal';
+import AdvocateCaseBillsModal from './AdvocateCaseBillsModal';
+import { ReceiptText } from 'lucide-react';
 
 export default function CaseDetail({ caseId }: { caseId: string }) {
   const { data: legalCase, isLoading, isError } = useGetCaseByIdQuery(caseId);
-  const { data: updates } = useGetCaseUpdatesQuery(caseId);
   const [closeCase, { isLoading: isClosing }] = useCloseCaseMutation();
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showBillModal, setShowBillModal] = useState(false);
+  const [showBills, setShowBills] = useState(false);
   const [reopenCase, { isLoading: isReopening }] = useReopenCaseMutation();
   const router = useRouter();
-  const myUserId = useSelector((state: RootState) => state.auth.userId);
 
   if (isLoading) return (
     <div className="text-center py-20 text-gray-400 text-sm" style={{ fontFamily: 'Georgia, serif' }}>Loading case...</div>
@@ -45,6 +46,8 @@ export default function CaseDetail({ caseId }: { caseId: string }) {
       {showEditModal && (
         <EditCaseModal legalCase={legalCase} onClose={() => setShowEditModal(false)} />
         )}
+      {showBillModal && <BillClientModal legalCase={legalCase} onClose={() => setShowBillModal(false)} />}
+      {showBills && <AdvocateCaseBillsModal caseId={caseId} onClose={() => setShowBills(false)} />}
 
       <div className="flex flex-col gap-8">
         {/* Top section — case info + document repository */}
@@ -68,6 +71,8 @@ export default function CaseDetail({ caseId }: { caseId: string }) {
                     {legalCase.status}
                     </span>
                 </div>
+                <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                <button onClick={() => setShowBills(true)} className="flex items-center gap-1.5 rounded-xl border-2 border-[#8B0000] px-4 py-2 text-sm font-semibold text-[#8B0000] hover:bg-gray-50"><ReceiptText className="h-4 w-4" />Case Bills</button>
                 <button
                     onClick={() => setShowEditModal(true)}
                     className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border-2 hover:bg-gray-50 transition-colors"
@@ -78,6 +83,7 @@ export default function CaseDetail({ caseId }: { caseId: string }) {
                     </svg>
                     Edit Case
                 </button>
+                </div>
                 </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -112,6 +118,8 @@ export default function CaseDetail({ caseId }: { caseId: string }) {
                 Chat
               </button>
             )}
+
+            {legalCase.client && legalCase.status === 'OPEN' && <button onClick={() => setShowBillModal(true)} className="rounded-xl bg-[#8B0000] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#700000]">Bill Client</button>}
 
             {legalCase.status === 'OPEN' ? (
                 <>

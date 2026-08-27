@@ -13,7 +13,7 @@ public interface LegalCaseService {
     LegalCase reopenCase(String caseId, String advocateUsername);
     List<LegalCase> getCasesByAdvocate(String advocateUsername);
     List<LegalCase> getCasesByClient(String clientUsername);
-    LegalCase getCaseById(String caseId);
+    LegalCase getCaseById(String caseId, String username);
     DashboardStats getAdvocateDashboardStats(String advocateUsername);
     DashboardStats getClientDashboardStats(String clientUsername);
 }

@@ -1,6 +1,7 @@
 import AdvocateNavbar from '@/components/advocate/AdvocateNavbar';
 import DashboardStats from '@/components/advocate/DashboardStats';
 import OpenCasesTable from '@/components/advocate/OpenCasesTable';
+import AdvocateBalanceCard from '@/components/advocate/billing/AdvocateBalanceCard';
 
 export default function AdvocateDashboard() {
   return (
@@ -14,6 +15,7 @@ export default function AdvocateDashboard() {
           Advocate Dashboard
         </h1>
         <DashboardStats />
+        <AdvocateBalanceCard />
         <OpenCasesTable />
       </main>
     </>

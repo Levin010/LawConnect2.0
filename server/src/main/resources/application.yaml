@@ -61,6 +61,27 @@ cloudinary:
   api-key: ${CLOUDINARY_API_KEY}
   api-secret: ${CLOUDINARY_API_SECRET}
 
+billing:
+  platform-fee-bps: ${BILLING_PLATFORM_FEE_BPS:1000}
+  min-amount-kes: ${BILLING_MIN_AMOUNT_KES:1000}
+  min-withdrawal-kes: ${BILLING_MIN_WITHDRAWAL_KES:100}
+
+mpesa:
+  enabled: ${MPESA_ENABLED:false}
+  environment: ${MPESA_ENVIRONMENT:sandbox}
+  base-url: ${MPESA_BASE_URL:https://sandbox.safaricom.co.ke}
+  consumer-key: ${MPESA_CONSUMER_KEY:}
+  consumer-secret: ${MPESA_CONSUMER_SECRET:}
+  stk-shortcode: ${MPESA_STK_SHORTCODE:}
+  stk-passkey: ${MPESA_STK_PASSKEY:}
+  callback-base-url: ${MPESA_CALLBACK_BASE_URL:}
+  callback-token: ${MPESA_CALLBACK_TOKEN:}
+  confirmation-mode: ${MPESA_CONFIRMATION_MODE:STATUS_QUERY}
+  b2c-shortcode: ${MPESA_B2C_SHORTCODE:}
+  b2c-initiator-name: ${MPESA_B2C_INITIATOR_NAME:}
+  b2c-security-credential: ${MPESA_B2C_SECURITY_CREDENTIAL:}
+  tariff-version: ${MPESA_TARIFF_VERSION:SAFARICOM_2026_08_VERIFIED}
+
 #logging:
 #  level:
 #    com.lawconnect: DEBUG

@@ -67,8 +67,8 @@ public class LegalCaseController {
     }
 
     @GetMapping("/{caseId}")
-    public ResponseEntity<LegalCase> getCaseById(@PathVariable String caseId) {
-        return ResponseEntity.ok(legalCaseService.getCaseById(caseId));
+    public ResponseEntity<LegalCase> getCaseById(@PathVariable String caseId, Principal principal) {
+        return ResponseEntity.ok(legalCaseService.getCaseById(caseId, principal.getName()));
     }
 
     @PreAuthorize("hasRole('ADVOCATE')")
