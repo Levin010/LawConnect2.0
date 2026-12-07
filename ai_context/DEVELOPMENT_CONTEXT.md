@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-LawConnect 2.0 is a full-stack legal services platform for clients, advocates, and administrators. It allows users to register and authenticate, maintain role-specific profiles, browse advocates, submit legal representation requests, convert accepted requests into legal cases, track case progress, attach documents to case updates, and communicate through realtime one-to-one chat. The backend is a Java 21 Spring Boot 3.5 API with Spring Security, JWT access tokens, refresh-token rotation, PostgreSQL persistence through Spring Data JPA, Flyway migrations, Cloudinary-backed file uploads, email-driven password reset, and STOMP WebSocket messaging. The frontend is a Next.js 16 / React 19 application using Redux Toolkit, RTK Query, Tailwind CSS, local token persistence, protected API calls through a `/api` rewrite, and STOMP clients for realtime chat. The browser talks to protected REST endpoints for normal application state, sends JWTs through the `Authorization` header, connects to `/ws` for WebSocket messaging, stores case and message state in PostgreSQL, and uses Cloudinary URLs or profile image payloads to display uploaded media.
+LawConnect 2.0 is a full-stack legal services platform for clients, advocates, and administrators. It allows users to register and authenticate, maintain role-specific profiles, browse advocates, submit legal representation requests, convert accepted requests into legal cases, track case progress, attach documents to case updates, communicate through realtime one-to-one chat, issue immutable case bills, collect verified M-Pesa payments, and track advocate earnings and payout requests. The backend is a Java 21 Spring Boot 3.5 API with Spring Security, JWT access tokens, refresh-token rotation, PostgreSQL persistence through Spring Data JPA, Flyway migrations, Cloudinary-backed file uploads, email-driven password reset, STOMP WebSocket messaging, and a sandbox-only Daraja integration boundary. The frontend is a Next.js 16 / React 19 application using Redux Toolkit, RTK Query, Tailwind CSS, local token persistence, protected API calls through a `/api` rewrite, and STOMP clients for realtime chat. The browser talks to protected REST endpoints for normal application state, sends JWTs through the `Authorization` header, connects to `/ws` for WebSocket messaging, stores case, billing, ledger, payout, and message state in PostgreSQL, and uses Cloudinary URLs or profile image payloads to display uploaded media.
 
 **Spec-driven development**
 
@@ -780,7 +780,7 @@ Controller @PreAuthorize and endpoint logic run
 - `ChatMessage` belongs to sender and receiver users and stores `conversationId`.
 - `RefreshToken`, `PasswordResetToken`, and `BlacklistedToken` support auth lifecycle state.
 
-**Migrations:** Flyway is enabled with `baseline-on-migrate: true`, `baseline-version: 0`, and migrations in `classpath:db/migration`. The current fresh-database migration is `V1__initial_schema.sql`, which creates the PostgreSQL schema, constraints, and chat/profile indexes directly. JPA uses `ddl-auto: validate`, so entity/schema mismatch should fail startup rather than silently changing the schema.
+**Migrations:** Flyway is enabled with `baseline-on-migrate: true`, `baseline-version: 0`, and migrations in `classpath:db/migration`. `V1__initial_schema.sql` creates the fresh PostgreSQL schema, constraints, and chat/profile indexes directly. `V2__add_case_billing_and_mpesa.sql` adds case bills, M-Pesa payment attempts, payment allocations, advocate payouts, and the append-only advocate ledger together with idempotency, one-active-attempt, reconciliation, and balance-query indexes. JPA uses `ddl-auto: validate`, so entity/schema mismatch should fail startup rather than silently changing the schema.
 
 **Technical decisions and why:**
 
@@ -871,9 +871,11 @@ SimpMessagingTemplate sends only to user queues
 
 - `BillingController.java`, `MpesaCallbackController.java`, and `AdvocateWalletController.java`
 - `BillingService.java`, `MpesaPaymentService.java`, `AdvocateWalletService.java`, and `MpesaClient.java`
-- `MpesaTariffService.java`, `MpesaPhoneService.java`, and `BillingProperties.java`
-- Billing entities/repositories under `model` and `repository`
+- `MpesaTariffService.java`, `MpesaPhoneService.java`, `BillingAllocationCalculator.java`, `BillingRateLimiter.java`, and `BillingProperties.java`
+- `MpesaReconciliationScheduler.java`
+- `CaseBill`, `MpesaPaymentAttempt`, `PaymentAllocation`, `AdvocatePayout`, and `AdvocateLedgerEntry` plus their status/type enums and repositories
 - `V2__add_case_billing_and_mpesa.sql`
+- `BillingAllocationCalculatorTests.java`, `MpesaPhoneServiceTests.java`, and `MpesaTariffServiceTests.java`
 
 **Key frontend files/components:**
 
@@ -885,7 +887,34 @@ SimpMessagingTemplate sends only to user queues
 
 **Current behavior:** Only an assigned advocate can bill an open case with an assigned client; existing pending bills remain payable after case closure. Bills require a whole-KES amount of at least KES 1,000. M-Pesa charge quotes come from backend-controlled tariff bands. STK acknowledgement leaves the attempt processing; only validated callback/reconciliation logic can mark a bill paid and create its single 10/90 allocation and earning credit. Withdrawals require a whole-KES amount of at least KES 100, reserve the receive amount plus B2C charge atomically, and release it once after definitive failure. Timeout payouts remain reserved for reconciliation to prevent double payment.
 
-**Security and environment boundary:** Daraja is disabled by default and this release refuses non-sandbox environment/base-URL configuration. Provider credentials stay backend-only. Callback routes use a high-entropy environment token, idempotent transactional processing, unique provider identifiers, masked logs, and no raw callback persistence. Local V2 migration/startup and frontend production build were verified on 2026-08-06. Full STK/B2C provider testing still requires configured Daraja sandbox credentials and the public Render callback deployment; it is not proof of live-money readiness.
+**Security and environment boundary:** Daraja is disabled by default and this release refuses non-sandbox environment/base-URL configuration. Provider credentials stay backend-only. Callback routes use a high-entropy environment token, idempotent transactional processing, unique provider identifiers, masked logs, and no raw callback persistence. Local V2 migration/startup and frontend production build were verified on 2026-08-06. The feature commit is `f670e20` (`feat: Implement billing and M-Pesa payment services`). Full STK/B2C provider testing still requires configured Daraja sandbox credentials and the public Render callback deployment; the successful application deployment described below is not proof of provider E2E behavior or live-money readiness.
+
+### P. Render and Aiven PostgreSQL Deployment Operations
+
+**Current hosting shape:** The Spring Boot service is deployed on Render and connects to the Aiven PostgreSQL service used by `lawconnectdb`. The observed Aiven plan exposes a connection limit of 15. Render uses rolling/zero-downtime replacement where the old live instance can remain connected while the replacement starts.
+
+**Required Render pool configuration:** Keep these environment variables on the Render web service:
+
+```txt
+SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=3
+SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE=1
+```
+
+The source `application.yaml` currently configures PostgreSQL driver properties but does not hardcode these two pool limits, so production depends on the Render environment values. Without them, Hikari defaults can maintain ten idle connections per running instance, which is too large for this Aiven plan during a rolling deployment.
+
+**Failure signature and diagnosis:** On 2026-08-27, the first two Render deployments of `f670e20` failed while Flyway was obtaining its migration connection. The decisive errors were SQL state `53300`, `HikariPool-1 - Connection is not available, request timed out after 30000ms`, and `FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute`. This means connection capacity was exhausted before Flyway could run; later Spring/Tomcat dependency errors were consequences, not evidence that `V2__add_case_billing_and_mpesa.sql` was invalid. Aiven Current Queries showed ten idle PostgreSQL JDBC sessions from the still-live old Render revision.
+
+**Why adding the pool variables was not initially enough:** Render preserved the old live revision, which still held its ten-connection default pool, while attempting to start the replacement with the new environment. Environment changes cannot resize the already-running old JVM. The old pool plus provider-reserved connections left the new instance with insufficient startup capacity, so the replacement failed and the old instance remained live. Terminating those Aiven sessions alone is not a durable fix because the running Hikari pool recreates them.
+
+**Verified recovery procedure:**
+
+1. Suspend the Render web service, accepting a short outage.
+2. In Aiven **Observe -> Current queries**, wait until all old Render JDBC sessions disappear; do not resume while stale application sessions remain.
+3. Resume the Render service. Resume may immediately deploy the latest commit, so do not trigger a duplicate manual deployment if a deployment is already in progress.
+4. Verify the deployment logs show Hikari starting, Flyway validating both migrations, V2 applying successfully, JPA initializing, `Started ServerApplication`, and Render marking the service live.
+5. Recheck Aiven Current Queries. After the verified recovery it showed two idle JDBC sessions, within the configured maximum of three.
+
+**Verified production result:** Resuming the service triggered Render deployment `dep-da7vqaqjnfac739ii8f0` for commit `f670e20`. Flyway reported schema version 1, successfully applied `2 - add case billing and mpesa`, and advanced `public` to version 2. Spring Boot started on Render port 10000 and Render marked the deployment live on 2026-08-27. This verifies application startup and the production schema migration against Aiven; it does not replace Daraja sandbox STK Push, callback/status-query, B2C, and reconciliation E2E testing.
 
 ## 4. System Flows
 

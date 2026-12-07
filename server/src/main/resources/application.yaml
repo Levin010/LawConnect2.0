@@ -48,6 +48,18 @@ jwt:
 
 server:
   port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}

@@ -79,6 +79,8 @@ This split matters because the browser is outside Docker, while the Next.js serv
 
 ## Production notes
 
+The Contabo production deployment uses `compose.prod.yaml`, a host-installed Nginx service, and a private PostgreSQL container. Follow [`deploy/CONTABO.md`](deploy/CONTABO.md). The development `docker-compose.yml` remains unchanged.
+
 For Vercel, keep setting frontend environment variables in Vercel:
 
 - `NEXT_PUBLIC_API_URL`
