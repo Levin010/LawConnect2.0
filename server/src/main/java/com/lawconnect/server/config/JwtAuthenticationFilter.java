@@ -82,7 +82,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         String path = request.getServletPath();
-        boolean skip = path.startsWith("/ws");
+        boolean skip = path.startsWith("/ws") || path.startsWith("/actuator/health");
 
         return skip;
     }
